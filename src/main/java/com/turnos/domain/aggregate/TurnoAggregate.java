@@ -28,7 +28,7 @@ public class TurnoAggregate {
             this.turnoId = e.getTurnoId();
             this.nombrePaciente = e.getNombrePaciente();
             this.nombreProfesional = e.getNombreProfesional();
-            this.fechaHora = e.getFechaHora();
+            this.fechaHora = e.getFechaTurno();
             this.estado = "SOLICITADO";
         } else if (evento instanceof TurnoConfirmado) {
             this.estado = "CONFIRMADO";

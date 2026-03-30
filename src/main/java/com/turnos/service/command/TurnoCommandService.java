@@ -30,12 +30,14 @@ public class TurnoCommandService {
                 turnoId,
                 ahora,
                 request.getNombrePaciente(),
-                request.getNombreProfesional()
+                request.getNombreProfesional(),
+                request.getFechaTurno()
         );
 
         guardarEvento(turnoId, "TurnoSolicitado", ahora, Map.of(
                 "nombrePaciente", request.getNombrePaciente(),
-                "nombreProfesional", request.getNombreProfesional()
+                "nombreProfesional", request.getNombreProfesional(),
+                "fechaTurno", request.getFechaTurno()
         ));
 
         return actualizarProyeccion(turnoId);
