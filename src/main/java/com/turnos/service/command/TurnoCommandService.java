@@ -10,6 +10,8 @@ import com.turnos.repository.ProyeccionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,21 +25,17 @@ public class TurnoCommandService {
     private final ProyeccionRepository proyeccionRepository;
 
     public TurnoProyeccion solicitarTurno(SolicitarTurnoRequest request) {
+        validarSolicitud(request);
+
         String turnoId = UUID.randomUUID().toString();
         LocalDateTime ahora = LocalDateTime.now();
 
-        TurnoSolicitado evento = new TurnoSolicitado(
-                turnoId,
-                ahora,
-                request.getNombrePaciente(),
-                request.getNombreProfesional(),
-                request.getFechaTurno()
-        );
-
+        // Las fechas del payload se guardan como texto ISO-8601 para que el evento
+        // sea autodescriptivo y no dependa de como el driver mapee el tipo.
         guardarEvento(turnoId, "TurnoSolicitado", ahora, Map.of(
                 "nombrePaciente", request.getNombrePaciente(),
                 "nombreProfesional", request.getNombreProfesional(),
-                "fechaTurno", request.getFechaTurno()
+                "fechaTurno", request.getFechaTurno().toString()
         ));
 
         return actualizarProyeccion(turnoId);
@@ -75,6 +73,26 @@ public class TurnoCommandService {
     }
 
     // --- Métodos privados de infraestructura ---
+
+    /**
+     * El payload se arma con {@link Map#of}, que lanza {@link NullPointerException}
+     * ante un valor nulo. Sin esta validación, un request incompleto terminaba en un
+     * 500 en vez de un 400.
+     */
+    private static void validarSolicitud(SolicitarTurnoRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("El cuerpo del request es obligatorio");
+        }
+        if (request.getNombrePaciente() == null || request.getNombrePaciente().isBlank()) {
+            throw new IllegalArgumentException("nombrePaciente es obligatorio");
+        }
+        if (request.getNombreProfesional() == null || request.getNombreProfesional().isBlank()) {
+            throw new IllegalArgumentException("nombreProfesional es obligatorio");
+        }
+        if (request.getFechaTurno() == null) {
+            throw new IllegalArgumentException("fechaTurno es obligatoria");
+        }
+    }
 
     private void guardarEvento(String turnoId, String tipo,
                                LocalDateTime fechaHora, Map<String, Object> payload) {
@@ -127,7 +145,8 @@ public class TurnoCommandService {
             case "TurnoSolicitado" -> new TurnoSolicitado(
                     doc.getTurnoId(), doc.getFechaHora(),
                     (String) p.get("nombrePaciente"),
-                    (String) p.get("nombreProfesional")
+                    (String) p.get("nombreProfesional"),
+                    leerFechaHora(p.get("fechaTurno"))
             );
             case "TurnoConfirmado" -> new TurnoConfirmado(
                     doc.getTurnoId(), doc.getFechaHora()
@@ -138,13 +157,35 @@ public class TurnoCommandService {
             );
             case "TurnoReprogramado" -> new TurnoReprogramado(
                     doc.getTurnoId(), doc.getFechaHora(),
-                    LocalDateTime.parse((String) p.get("nuevaFechaHora"))
+                    leerFechaHora(p.get("nuevaFechaHora"))
             );
             case "TurnoCompletado" -> new TurnoCompletado(
                     doc.getTurnoId(), doc.getFechaHora()
             );
             default -> throw new IllegalArgumentException(
                     "Tipo de evento desconocido: " + doc.getTipo()
+            );
+        };
+    }
+
+    /**
+     * Lee una fecha del payload persistido.
+     *
+     * <p>El payload es un {@code Map<String, Object>}: al ir y volver de MongoDB una
+     * fecha no necesariamente regresa como {@link LocalDateTime}. El driver la
+     * devuelve como {@link Date} porque BSON la almacena como fecha nativa, mientras
+     * que los eventos escritos por esta clase la guardan como texto ISO-8601. Este
+     * método acepta las tres formas para que el replay no dependa de cómo quedó
+     * escrito el evento.
+     */
+    private static LocalDateTime leerFechaHora(Object valor) {
+        return switch (valor) {
+            case null -> null;
+            case LocalDateTime fecha -> fecha;
+            case CharSequence texto -> LocalDateTime.parse(texto);
+            case Date fecha -> LocalDateTime.ofInstant(fecha.toInstant(), ZoneId.systemDefault());
+            default -> throw new IllegalArgumentException(
+                    "Formato de fecha no soportado en el payload: " + valor.getClass().getName()
             );
         };
     }

@@ -1,5 +1,6 @@
 package com.turnos.service.query;
 
+import com.turnos.domain.TurnoNoEncontradoException;
 import com.turnos.domain.proyeccion.TurnoProyeccion;
 import com.turnos.repository.EventoDocumento;
 import com.turnos.repository.EventoRepository;
@@ -21,7 +22,7 @@ public class TurnoQueryService {
 
     public TurnoProyeccion buscarPorId(String turnoId) {
         return proyeccionRepository.findById(turnoId)
-                .orElseThrow(() -> new RuntimeException("Turno no encontrado: " + turnoId));
+                .orElseThrow(() -> new TurnoNoEncontradoException(turnoId));
     }
 
     public List<EventoDocumento> verHistorial(String turnoId) {

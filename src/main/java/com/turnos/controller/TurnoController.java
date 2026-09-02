@@ -9,11 +9,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/turnos")
-@CrossOrigin(origins = "*")
 @RequiredArgsConstructor
 public class TurnoController {
 
@@ -42,9 +42,15 @@ public class TurnoController {
     public ResponseEntity<TurnoProyeccion> reprogramar(
             @PathVariable String id,
             @RequestParam String nuevaFecha) {
-        return ResponseEntity.ok(
-                commandService.reprogramarTurno(id, LocalDateTime.parse(nuevaFecha))
-        );
+        LocalDateTime fecha;
+        try {
+            fecha = LocalDateTime.parse(nuevaFecha);
+        } catch (DateTimeParseException e) {
+            // Sin este catch, una fecha mal formada termina en 500 en vez de 400.
+            throw new IllegalArgumentException(
+                    "nuevaFecha debe tener formato ISO-8601, por ejemplo 2026-05-20T14:30:00", e);
+        }
+        return ResponseEntity.ok(commandService.reprogramarTurno(id, fecha));
     }
 
     @GetMapping

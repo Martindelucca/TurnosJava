@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # La suite no necesita MongoDB: las pruebas de dominio son puras y las de
+      # servicio usan repositorios en memoria. El cliente de Mongo del contexto de
+      # Spring conecta de forma perezosa, asi que contextLoads tampoco lo requiere.
+      # Por eso no se levanta un service container.
+      - name: Build and test
+        run: ./mvnw --batch-mode verify

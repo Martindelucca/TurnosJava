@@ -1,0 +1,28 @@
+# MongoDB para desarrollo local.
+#
+# Es lo unico que la aplicacion necesita para arrancar. Los valores coinciden con
+# src/main/resources/application.properties, asi que despues de levantar esto la
+# app corre sin configuracion adicional:
+#
+#   docker compose up -d
+#   ./mvnw spring-boot:run
+#
+# No contenedoriza la aplicacion Java: para eso ya esta el Maven Wrapper.
+services:
+  mongo:
+    image: mongo:8
+    container_name: turnos-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - turnos-mongo-data:/data/db
+    healthcheck:
+      # La base turnos_db se crea sola en la primera escritura: no hace falta seed.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  turnos-mongo-data:
