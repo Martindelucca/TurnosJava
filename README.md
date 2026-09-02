@@ -1,5 +1,7 @@
 # Turnos — Event Sourcing con Spring Boot
 
+[![CI](https://github.com/Martindelucca/TurnosJava/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Martindelucca/TurnosJava/actions/workflows/ci.yml)
+
 API REST de turnos donde el estado no se guarda: **se deriva**. Cada cambio se
 registra como un evento inmutable en MongoDB, y el estado actual de un turno se
 obtiene reproduciendo su historial completo. La lectura se resuelve contra una
